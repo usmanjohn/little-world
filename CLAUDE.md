@@ -13,11 +13,23 @@ the real app will be Flutter** (Android Lock Task / iOS Guided Access to block H
 - Smart break: in Cinema, every N min Bobo knocks and offers a game or "keep watching".
 - Bedtime: after the daily limit → moon, Bobo sleeps, lullaby, screen dims; parent wakes it.
 - Parent gate: hold top-right corner 3 s → simple sum. Settings in localStorage
-  (`lw-settings`, `lw-photos` downscaled to 320 px). Videos are session-only (blob URLs).
+  (`lw-settings`, `lw-photos` downscaled to 320 px). Videos: IndexedDB (see below).
 - Mascot Bobo is our own original character. UI words are English for now (Uzbek later).
 
+## Added 2026-12-13
+- **Real voice**: all fixed lines are ElevenLabs clips (voice "Teddy Twinkle", eleven_v4) in
+  `voices.js` (base64 MP3, key → clip; texts in `VO` in index.html). `speak(text)` plays the clip
+  if the text is in `VO`, else falls back to the best system voice. New line = new clip: record it,
+  cut with ffmpeg (see `tools/voice/`), add to voices.js + VO. ElevenLabs flow UXcUR0ecF3hYKyyfk436.
+  Friends' tap-talk (no mic) reuses Bobo clips pitched by each friend's `rate`.
+- **Offline**: font self-hosted (`baloo2.woff2`), sw.js precaches every file; parent videos are
+  saved in IndexedDB (`lw` / `vids`) so they survive reloads and play offline. Panel shows status.
+- **New rooms**: Fireworks (tap the sky), Hide & Seek (friends + family photos pop from holes),
+  Horse Hop (chess knight: glowing squares only, eats carrots), Pawn Parade (tap → pawn marches,
+  becomes a queen at the top; all 5 → party). 12 doors on the map.
+
 ## Hosting
-- `index.html` is the whole app. Also published as a claude.ai artifact
+- `index.html` is the app; `voices.js` + `baloo2.woff2` sit beside it. Also published as a claude.ai artifact
   (slug ff5925f6-9f01-407c-9564-eb6df0ff8c16) where the mic is blocked → friends talk on tap.
 - GitHub Pages (public repo `usmanjohn/little-world`), where the mic works.
   PWA: **bump `VERSION` in sw.js on every change**. Icon source: `tools/icon.svg`
