@@ -14,11 +14,13 @@ the real app will be Flutter** (Android Lock Task / iOS Guided Access to block H
 - Bedtime: after the daily limit → moon, Bobo sleeps, lullaby, screen dims; parent wakes it.
 - Parent gate: hold top-right corner 3 s → simple sum. Settings in localStorage
   (`lw-settings`, `lw-photos` downscaled to 320 px). Videos: IndexedDB (see below).
-- Mascot Bobo is our own original character. UI words are English for now (Uzbek later).
+- Mascot Bobo is our own original character. Languages: **Uzbek (default)**, Russian, English (2026-12-13) — picker on splash + parent panel.
 
 ## Added 2026-12-13
-- **Real voice**: all fixed lines are ElevenLabs clips (voice "Teddy Twinkle", eleven_v4) in
-  `voices.js` (base64 MP3, key → clip; texts in `VO` in index.html). `speak(text)` plays the clip
+- **Real voice**: all fixed lines are ElevenLabs clips (voice "Teddy Twinkle" for every language so
+  Bobo sounds the same; en/ru eleven_v4, uz eleven_v3) in `voices-<lang>.js` (base64 MP3, key → clip,
+  loaded only for the chosen language). Texts: `VO` (en) and `VOL` (uz/ru), UI strings in `T`.
+  Build: `cd tools/voice && python3 build.py <lang>` (segment groups per language in build.py). `speak(text)` plays the clip
   if the text is in `VO`, else falls back to the best system voice. New line = new clip: record it,
   cut with ffmpeg (see `tools/voice/`), add to voices.js + VO. ElevenLabs flow UXcUR0ecF3hYKyyfk436.
   Friends' tap-talk (no mic) reuses Bobo clips pitched by each friend's `rate`.

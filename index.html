@@ -32,6 +32,9 @@ svg{display:block}
 #splash .bobo{width:min(46vw,240px);margin:12px auto;animation:bounce 1.4s ease-in-out infinite}
 #go{background:var(--coral);color:#fff;font-size:30px;font-weight:800;padding:14px 46px;border-radius:999px;box-shadow:0 8px 0 #c93b50}
 #go:active{transform:translateY(6px);box-shadow:0 2px 0 #c93b50}
+#langs{display:flex;gap:8px;justify-content:center;margin:0 0 16px;flex-wrap:wrap}
+#langs button{min-height:44px;padding:6px 16px;border-radius:999px;background:#ffffffaa;font-weight:700;color:#24547a}
+#langs button.cur{background:#fff;box-shadow:0 0 0 3px #3aa0ff}
 #splash p{max-width:30em;margin:22px auto 0;font-size:15px;color:#24547a}
 
 /* map */
@@ -249,16 +252,16 @@ select,input[type=file]{font-size:16px;min-height:44px;border-radius:12px;border
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){.who,.cloud,.portal .disc,#splash .bobo,.star,.zz{animation:none}}
 </style>
-<script src="voices.js"></script>
 </head>
 <body>
 <div id="app">
   <section id="splash" class="scene on">
     <div>
-      <h1>Little World</h1>
+      <h1 id="stitle">Little World</h1>
       <div id="sbobo"></div>
+      <div id="langs"></div>
       <button id="go">Play!</button>
-      <p>For parents: once playing, there is no exit button. Hold the top-right corner for 3 seconds to open settings. That's where you add your own videos and family photos.</p>
+      <p id="snote">For parents: once playing, there is no exit button. Hold the top-right corner for 3 seconds to open settings. That's where you add your own videos and family photos.</p>
     </div>
   </section>
 
@@ -290,7 +293,7 @@ select,input[type=file]{font-size:16px;min-height:44px;border-radius:12px;border
   <div id="stars"></div>
   <div id="bbobo"></div>
   <div class="zz">z</div><div class="zz" style="animation-delay:1.5s">Z</div>
-  <h2>Good night, little one</h2>
+  <h2 id="bedh">Good night, little one</h2>
   <div id="dim"></div>
 </div>
 
@@ -484,23 +487,58 @@ moo:()=>tone(150,1,'sawtooth',.12,0,110),
 baa:()=>{for(let i=0;i<4;i++)tone(i%2?380:420,.15,'square',.06,i*.13)},
 quack:()=>{tone(520,.13,'square',.1,0,300);tone(520,.13,'square',.1,.2,300)},
 meow:()=>{tone(450,.25,'triangle',.15,0,850);tone(850,.35,'triangle',.15,.25,500)}};
-let S={limit:30,brk:10,voice:true};
+let S={limit:30,brk:10,voice:true,lang:'uz'};
 /* Bobo's real voice: recorded clips in voices.js (work offline). Robot voice only as a fallback. */
 const VO={hello:"Hello! Let's play!",peekaboo:'Peekaboo!',comeplay:'Hello! Come play!',up:'Up, up, up!',down:'Down!',whee:'Wheee!',red:'Red',orange:'Orange',yellow:'Yellow',green:'Green',blue:'Blue',purple:'Purple',pink:'Pink',moo:'Moo!',baa:'Baa!',quack:'Quack quack!',meow:'Meow!',iseeyou:'Peekaboo! I see you!',tickles:'Hee hee, that tickles!',yummy:'Yummy!',numnum:'Num num num!',more:'More please!',full:'Burp! Hee hee! I am full!',hi:'Hi there!',loveyou:'I love you!',friend:'You are my friend!',heehee:'Hee hee!',clean:'All clean!',knock:'Knock knock! Want to play with me?',night:'Time to sleep. Good night, little one.',hop:'Hop!',carrot:'Yum, a carrot!',alldone:'All gone! Good job!',queen:"I'm a queen!",hooray:'Hooray!',wow:'Wow!',ooh:'Ooooh!',boo:'Boo!',found:'You found me!',again:'Again! Again!',boom:'Boom!',goodjob:'Good job!'};
 const VT={};for(const k in VO)VT[VO[k]]=k;
 const VB={};let vLoaded=false,vSrc=null,vGain=null;
-function loadVoice(){if(vLoaded||!window.LW_VOICE)return;vLoaded=true;const a=AC();
-  for(const k in LW_VOICE){try{const b=atob(LW_VOICE[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);a.decodeAudioData(u.buffer).then(x=>VB[k]=x).catch(()=>{})}catch(e){}}}
+const vDone={};
+function loadVoice(){vLoaded=true;const a=AC(),all=window.LW_VOICE||{};
+  for(const l in all){if(vDone[l])continue;vDone[l]=1;VB[l]={};for(const k in all[l]){try{const b=atob(all[l][k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);a.decodeAudioData(u.buffer).then(x=>VB[l][k]=x).catch(()=>{})}catch(e){}}}}
 let ttsVoice=null;
 function bestVoice(){if(ttsVoice)return ttsVoice;const vs=(speechSynthesis.getVoices?.()||[]).filter(v=>/^en/i.test(v.lang));
   ttsVoice=vs.find(v=>/premium|enhanced|natural|neural/i.test(v.name))||vs.find(v=>/samantha|google us|karen|moira|tessa/i.test(v.name))||vs[0]||null;return ttsVoice}
 function say(k,rate=1,onend){if(!S.voice){onend&&onend();return}
-  const b=VB[k];
+  const b=(VB[S.lang]||{})[k];
   if(b){try{const a=AC();if(vSrc)try{vSrc.stop()}catch(e){}if(!vGain){vGain=a.createGain();vGain.gain.value=1.5;vGain.connect(master)}
     const s=a.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(vGain);s.onended=()=>{if(vSrc===s)vSrc=null;onend&&onend()};vSrc=s;s.start();return}catch(e){}}
-  tts(VO[k]||k,onend)}
-function tts(t,onend){try{const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v)u.voice=v;u.rate=.95;u.pitch=1.3;if(onend)u.onend=onend;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){onend&&onend()}}
+  tts(line(k),onend)}
+function tts(t,onend){try{const u=new SpeechSynthesisUtterance(t),v=S.lang==='en'?bestVoice():null;u.lang={uz:'uz-UZ',ru:'ru-RU',en:'en-US'}[S.lang]||'en-US';if(v)u.voice=v;u.rate=.95;u.pitch=1.3;if(onend)u.onend=onend;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){onend&&onend()}}
 function speak(t){if(!S.voice)return;VT[t]?say(VT[t]):tts(t)}
+/* ---------- languages: Uzbek (default), Russian, English ---------- */
+const LANGS=[['uz',"O'zbekcha"],['ru','Русский'],['en','English']];
+const VOL={
+uz:{hello:"Salom! Keling, o'ynaymiz!",peekaboo:'Ku-ku!',comeplay:"Salom! Kel, o'ynaymiz!",up:'Tepaga, tepaga!',down:'Pastga!',whee:'Viiiii!',red:'Qizil',orange:"To'q sariq",yellow:'Sariq',green:'Yashil',blue:"Ko'k",purple:'Binafsha',pink:'Pushti',moo:'Muuu!',baa:'Meee!',quack:"G'aq-g'aq!",meow:'Miyov!',iseeyou:"Ku-ku! Seni ko'rdim!",tickles:"Hi-hi, qitig'im keldi!",yummy:'Mazza!',numnum:'Am-am-am!',more:'Yana bering!',full:"Ux! Hi-hi! Qornim to'ydi!",hi:'Salom!',loveyou:"Seni yaxshi ko'raman!",friend:"Sen mening do'stimsan!",heehee:'Hi-hi!',clean:"Toza bo'ldi!",knock:"Taq-taq! Men bilan o'ynaysanmi?",night:"Uxlash vaqti bo'ldi. Xayrli tun, jonim.",hop:'Hop!',carrot:'Mazza, sabzi!',alldone:'Hammasi tugadi! Barakalla!',queen:'Men malikaman!',hooray:'Ura!',wow:'Voy!',ooh:'Voooy!',boo:'Bu!',found:'Meni topding!',again:'Yana! Yana!',boom:'Bum!',goodjob:'Barakalla!'},
+ru:{hello:'Привет! Давай играть!',peekaboo:'Ку-ку!',comeplay:'Привет! Иди играть!',up:'Вверх, вверх, вверх!',down:'Вниз!',whee:'Уиии!',red:'Красный',orange:'Оранжевый',yellow:'Жёлтый',green:'Зелёный',blue:'Синий',purple:'Фиолетовый',pink:'Розовый',moo:'Му-у-у!',baa:'Бе-е-е!',quack:'Кря-кря!',meow:'Мяу!',iseeyou:'Ку-ку! Я тебя вижу!',tickles:'Хи-хи, щекотно!',yummy:'Вкусно!',numnum:'Ням-ням-ням!',more:'Ещё, пожалуйста!',full:'Ик! Хи-хи! Я наелся!',hi:'Привет!',loveyou:'Я тебя люблю!',friend:'Ты мой друг!',heehee:'Хи-хи!',clean:'Всё чисто!',knock:'Тук-тук! Поиграешь со мной?',night:'Пора спать. Спокойной ночи, малыш.',hop:'Прыг!',carrot:'Ням, морковка!',alldone:'Всё съели! Молодец!',queen:'Я королева!',hooray:'Ура!',wow:'Ух ты!',ooh:'Ооо!',boo:'Бу!',found:'Вот я!',again:'Ещё! Ещё!',boom:'Бум!',goodjob:'Молодец!'}};
+const T={
+en:{title:'Little World',play:'Play!',note:"For parents: once playing, there is no exit button. Hold the top-right corner for 3 seconds to open settings. That's where you add your own videos and family photos.",bed:'Good night, little one',knock:'Knock knock!<br>Want to play with me?',
+  doors:{cinema:'Cinema',bubbles:'Bubbles',fire:'Fireworks',farm:'Farm',garden:'Hide & Seek',music:'Music',knight:'Horse Hop',pawns:'Pawn Parade',peek:'Peekaboo',monster:'Feed Bobo',paint:'Paint',talk:'Mushuk'},
+  grown:'Grown-ups only',sum:(a,b)=>`What is ${a} + ${b}?`,back:'Back to play',settings:'Parent settings',today:(u,l)=>`Time today: <b id="pused">${u}</b> of ${l} min`,limits:'Limits',daily:'Daily play time, then bedtime',min:n=>`${n} min`,demo:'demo',brk:'Video break, Bobo invites a game',every:n=>`Every ${n} min`,every30:'Every 30 sec (demo)',voice:'Spoken words',on:'On',off:'Off',lang:'Language',
+  vidsH:'Your own videos',vidsSaved:n=>`${n} video(s) saved on this device: `,vidsNone:'None yet. Add your homemade videos here.',vidsNote:'They stay on this phone and play without internet.',rmV:'Remove videos',photosH:'Family photos for Peekaboo and Hide & Seek',rmP:'Remove photos',
+  offH:'Offline',offYes:'Ready offline. Little World is saved on this device and works without internet.',offNo:'Not saved for offline yet. Open it once from usmanjohn.github.io/little-world with internet, then add it to the Home Screen.',
+  tricksH:'Try the phone-button tricks',tricksP:'In the real app these come from the phone buttons. On a computer you can also press Esc, the up arrow or the down arrow.',tb:['Back button','Rotate phone','Volume up','Volume down'],demoH:'Demo',db:['Bedtime now','Video break now',"Reset today's time",'End child mode']},
+uz:{title:'Kichkina Dunyo',play:"O'ynash!",note:"Ota-onalar uchun: o'yin boshlangach, chiqish tugmasi yo'q. Sozlamalarni ochish uchun yuqori o'ng burchakni 3 soniya bosib turing. U yerda o'z videolaringiz va oilaviy suratlaringizni qo'shasiz.",bed:'Xayrli tun, jonim',knock:"Taq-taq!<br>Men bilan o'ynaysanmi?",
+  doors:{cinema:'Kino',bubbles:'Pufakchalar',fire:'Mushakbozlik',farm:'Ferma',garden:'Berkinmachoq',music:'Musiqa',knight:'Ot sakrashi',pawns:'Piyodalar',peek:'Ku-ku',monster:'Boboni boqish',paint:'Rasm',talk:'Mushuk'},
+  grown:'Faqat kattalar uchun',sum:(a,b)=>`${a} + ${b} nechaga teng?`,back:"O'yinga qaytish",settings:'Ota-ona sozlamalari',today:(u,l)=>`Bugun: <b id="pused">${u}</b> / ${l} daqiqa`,limits:'Cheklovlar',daily:"Kunlik o'yin vaqti, keyin uyqu",min:n=>`${n} daqiqa`,demo:'demo',brk:"Video tanaffusi: Bobo o'yinga chaqiradi",every:n=>`Har ${n} daqiqada`,every30:'Har 30 soniyada (demo)',voice:'Ovoz',on:'Yoqilgan',off:"O'chirilgan",lang:'Til',
+  vidsH:"O'z videolaringiz",vidsSaved:n=>`Bu qurilmada ${n} ta video saqlangan: `,vidsNone:"Hali yo'q. Uyda olingan videolaringizni shu yerga qo'shing.",vidsNote:'Ular shu telefonda qoladi va internetsiz ishlaydi.',rmV:"Videolarni o'chirish",photosH:'Ku-ku va Berkinmachoq uchun oilaviy suratlar',rmP:"Suratlarni o'chirish",
+  offH:'Internetsiz',offYes:'Tayyor. Ilova shu qurilmada saqlangan va internetsiz ishlaydi.',offNo:"Hali saqlanmagan. usmanjohn.github.io/little-world ni internet bilan bir marta oching va Bosh ekranga qo'shing.",
+  tricksH:'Telefon tugmalari hiylalari',tricksP:"Haqiqiy ilovada bular telefon tugmalaridan ishlaydi. Kompyuterda Esc, yuqori yoki pastki strelkani bosing.",tb:['Orqaga tugmasi','Telefonni burish','Ovoz balandroq','Ovoz pastroq'],demoH:'Demo',db:['Hozir uxlash','Hozir video tanaffusi','Bugungi vaqtni nollash','Bola rejimidan chiqish']},
+ru:{title:'Маленький мир',play:'Играть!',note:'Для родителей: во время игры кнопки выхода нет. Чтобы открыть настройки, удерживайте правый верхний угол 3 секунды. Там можно добавить свои видео и семейные фото.',bed:'Спокойной ночи, малыш',knock:'Тук-тук!<br>Поиграешь со мной?',
+  doors:{cinema:'Кино',bubbles:'Пузыри',fire:'Салют',farm:'Ферма',garden:'Прятки',music:'Музыка',knight:'Прыг-конь',pawns:'Пешки',peek:'Ку-ку',monster:'Покорми Бобо',paint:'Рисуем',talk:'Мушук'},
+  grown:'Только для взрослых',sum:(a,b)=>`Сколько будет ${a} + ${b}?`,back:'Вернуться к игре',settings:'Настройки для родителей',today:(u,l)=>`Сегодня: <b id="pused">${u}</b> из ${l} мин`,limits:'Ограничения',daily:'Время игры в день, потом сон',min:n=>`${n} мин`,demo:'демо',brk:'Перерыв в видео: Бобо зовёт играть',every:n=>`Каждые ${n} мин`,every30:'Каждые 30 сек (демо)',voice:'Голос',on:'Вкл',off:'Выкл',lang:'Язык',
+  vidsH:'Ваши видео',vidsSaved:n=>`Видео на устройстве: ${n}. `,vidsNone:'Пока нет. Добавьте сюда свои домашние видео.',vidsNote:'Они хранятся на телефоне и работают без интернета.',rmV:'Удалить видео',photosH:'Семейные фото для Ку-ку и Пряток',rmP:'Удалить фото',
+  offH:'Без интернета',offYes:'Готово. Приложение сохранено на устройстве и работает без интернета.',offNo:'Ещё не сохранено. Откройте usmanjohn.github.io/little-world один раз с интернетом и добавьте на главный экран.',
+  tricksH:'Фокусы с кнопками телефона',tricksP:'В настоящем приложении это будут кнопки телефона. На компьютере нажмите Esc, стрелку вверх или вниз.',tb:['Кнопка «Назад»','Повернуть телефон','Громче','Тише'],demoH:'Демо',db:['Сон сейчас','Перерыв сейчас','Сбросить время','Выйти из детского режима']}};
+const L=()=>T[S.lang]||T.en;
+const line=k=>(VOL[S.lang]||VO)[k]||VO[k]||k;
+/* each language's clips live in voices-<lang>.js, loaded only when needed */
+const vReq={};
+function needVoice(l){if((window.LW_VOICE||{})[l]||vReq[l])return;vReq[l]=1;const s=document.createElement('script');s.src=`voices-${l}.js`;s.onload=()=>{if(ac)loadVoice()};document.head.appendChild(s)}
+function applyLang(){const t=L();document.documentElement.lang=S.lang;needVoice(S.lang);
+  $('#stitle').textContent=t.title;$('#go').textContent=t.play;$('#snote').textContent=t.note;$('.mtitle').textContent=t.title;$('#bedh').textContent=t.bed;document.title=t.title;
+  document.querySelectorAll('.portal').forEach(b=>b.querySelector('span').textContent=t.doors[b.dataset.r]);
+  document.querySelectorAll('#langs button').forEach(b=>b.classList.toggle('cur',b.dataset.l===S.lang))}
+
 
 /* ---------- state ---------- */
 try{Object.assign(S,JSON.parse(localStorage.getItem('lw-settings')||'{}'))}catch(e){}
@@ -519,7 +557,7 @@ let started=false,paused=false,asleep=false,used=0,watch=0,room=null,cleanup=nul
 const fx=$('#fx');
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 1l3 7.5 8 .6-6 5.2 1.9 7.8L12 18l-6.9 4.1L7 14.3 1 9.1l8-.6z" fill="COL"/></svg>';
 function sparkle(x,y,n=6){for(let i=0;i<n;i++){const s=document.createElement('div');s.className='spk';s.innerHTML=STAR.replace('COL',pick(['#ffd23f','#ff5d73','#3aa0ff','#3ccf7a','#ff6fb5','#fff']));const a=Math.random()*6.28,r=rnd(40,100);s.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px`;fx.appendChild(s);setTimeout(()=>s.remove(),750)}}
-function peek(text='Peekaboo!'){const p=$('#peek');$('#say').textContent=text;p.classList.remove('on');void p.offsetWidth;p.classList.add('on');snd.giggle();speak(text)}
+function peek(k='peekaboo'){const p=$('#peek');$('#say').textContent=line(k);p.classList.remove('on');void p.offsetWidth;p.classList.add('on');snd.giggle();say(k)}
 function jump(up){const j=$('#jump');j.className='';void j.offsetWidth;j.className=up?'up':'down';up?snd.boing():snd.boingdown();speak(up?'Up, up, up!':'Down!');const sun=$('#sun');sun.style.transform=`scale(${up?1.5:.6})`;setTimeout(()=>sun.style.transform='',900)}
 function rotateFun(){const app=$('#app');app.classList.remove('tilt');void app.offsetWidth;app.classList.add('tilt');snd.whoosh();speak('Wheee!');for(let i=0;i<7;i++){const b=document.createElement('div');b.className='ball';b.style.background=pick(['#ff5d73','#ffd23f','#3aa0ff','#3ccf7a','#a066ff']);b.style.animationDelay=i*.15+'s';b.style.bottom=rnd(3,30)+'%';fx.appendChild(b);setTimeout(()=>b.remove(),3200)}}
 
@@ -532,6 +570,9 @@ $('#sbobo').innerHTML=bobo('happy');$('#pbobo').innerHTML=bobo('happy');$('#jump
 $('#stars').innerHTML=Array.from({length:40},()=>`<i class="star" style="left:${rnd(0,100)}%;top:${rnd(0,60)}%;animation-delay:${rnd(0,2.5)}s"></i>`).join('');
 const P=[['cinema','Cinema','#ff5d73'],['bubbles','Bubbles','#3aa0ff'],['fire','Fireworks','#3d2f9a'],['farm','Farm','#3ccf7a'],['garden','Hide & Seek','#7a4a22'],['music','Music','#a066ff'],['knight','Horse Hop','#2fbf6a'],['pawns','Pawn Parade','#e2384f'],['peek','Peekaboo','#ff9a2a'],['monster','Feed Bobo','#ffcc29'],['paint','Paint','#ff6fb5'],['talk','Mushuk','#f4a340']];
 $('#portals').innerHTML=P.map(([id,n,c],i)=>`<button class="portal" data-r="${id}" style="--c:${c};--d:-${i*.4}s"><div class="disc">${icons[id]}</div><span>${n}</span></button>`).join('');
+$('#langs').innerHTML=LANGS.map(([l,n])=>`<button data-l="${l}">${n}</button>`).join('');
+$('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.lang=b.dataset.l;saveS();applyLang()});
+applyLang();
 $('#portals').addEventListener('click',e=>{const b=e.target.closest('.portal');if(!b)return;b.classList.add('hit');snd.whoosh();setTimeout(()=>{b.classList.remove('hit');go(b.dataset.r)},300)});
 function show(id){document.querySelectorAll('.scene').forEach(s=>s.classList.toggle('on',s.id===id))}
 function toMap(){if(cleanup)cleanup();cleanup=null;room=null;$('#rb').innerHTML='';show('map')}
@@ -744,7 +785,7 @@ paint(el){
 function doBreak(){breakOpen=true;const v=$('#vid');if(v)v.pause();const st=$('#stage');if(!st)return;
   const g=pick(['bubbles','farm','music','peek','monster','paint','fire','garden','knight','pawns']);
   const o=document.createElement('div');o.className='brk';
-  o.innerHTML=`<div>${bobo('happy')}<h2>Knock knock!<br>Want to play with me?</h2><div class="row"><button class="big" id="bgo" style="background:${P.find(p=>p[0]===g)[2]}" aria-label="Play a game">${icons[g]}</button><button class="big" id="bstay" style="background:#3d2f73" aria-label="Keep watching">${icons.cinema}</button></div></div>`;
+  o.innerHTML=`<div>${bobo('happy')}<h2>${L().knock}</h2><div class="row"><button class="big" id="bgo" style="background:${P.find(p=>p[0]===g)[2]}" aria-label="Play a game">${icons[g]}</button><button class="big" id="bstay" style="background:#3d2f73" aria-label="Keep watching">${icons.cinema}</button></div></div>`;
   $('.cin').appendChild(o);snd.knock();setTimeout(()=>speak('Knock knock! Want to play with me?'),500);
   $('#bgo').onclick=()=>{watch=0;snd.giggle();go(g)};
   $('#bstay').onclick=()=>{watch=0;breakOpen=false;o.remove();const v=$('#vid');if(v)v.play().catch(()=>{})};
@@ -764,7 +805,7 @@ function stopHold(){cancelAnimationFrame(hold);hold=null;ring.classList.remove('
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#corner').addEventListener(ev,stopHold));
 const card=$('#pcard');
 function gate(){paused=true;const v=$('#vid');if(v)v.pause();const a=Math.floor(rnd(3,10)),b=Math.floor(rnd(4,10)),r=a+b;const opts=[r];while(opts.length<4){const o=r+Math.floor(rnd(-5,6));if(o>0&&!opts.includes(o))opts.push(o)}opts.sort(()=>Math.random()-.5);
-  card.innerHTML=`<h2>Grown-ups only</h2><p>What is ${a} + ${b}?</p><div class="ans">${opts.map(o=>`<button data-v="${o}">${o}</button>`).join('')}</div><div class="btns" style="margin-top:16px"><button class="pb" id="pcancel">Back to play</button></div>`;
+  const t=L();card.innerHTML=`<h2>${t.grown}</h2><p>${t.sum(a,b)}</p><div class="ans">${opts.map(o=>`<button data-v="${o}">${o}</button>`).join('')}</div><div class="btns" style="margin-top:16px"><button class="pb" id="pcancel">${t.back}</button></div>`;
   $('#parent').classList.add('on');
   card.querySelector('.ans').onclick=e=>{const b2=e.target.closest('button');if(!b2)return;if(+b2.dataset.v===r)panel();else{b2.classList.remove('no');void b2.offsetWidth;b2.classList.add('no')}};
   $('#pcancel').onclick=closeP}
@@ -772,28 +813,32 @@ const offlineReady=()=>{try{return !!navigator.serviceWorker.controller}catch(e)
 const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function panel(){
   const sel=(id,cur,opts)=>`<select id="${id}">${opts.map(([v,l])=>`<option value="${v}"${+v===+cur?' selected':''}>${l}</option>`).join('')}</select>`;
-  card.innerHTML=`<h2>Parent settings</h2>
-  <p>Time today: <b id="pused">${mmss(used)}</b> of ${S.limit} min</p><div class="meter"><b id="pmeter" style="width:${Math.min(100,used/(S.limit*60)*100)}%"></b></div>
-  <h3>Limits</h3>
-  <div class="fld"><label for="lim">Daily play time, then bedtime</label>${sel('lim',S.limit,[[1,'1 min (demo)'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']])}</div>
-  <div class="fld"><label for="brk">Video break, Bobo invites a game</label>${sel('brk',S.brk,[[.5,'Every 30 sec (demo)'],[5,'Every 5 min'],[10,'Every 10 min'],[15,'Every 15 min']])}</div>
-  <div class="fld"><label for="voice">Spoken words</label>${sel('voice',S.voice?1:0,[[1,'On'],[0,'Off']])}</div>
-  <h3>Your own videos</h3>
-  <input type="file" id="vids" accept="video/*" multiple aria-label="Add videos">
-  <p class="small">${vids.length?vids.length+' video(s) saved on this device: '+vids.map(v=>esc(v.name)).join(', '):'None yet. Add your homemade videos here.'} They stay on this phone and play without internet.</p>
-  ${vids.length?'<button class="pb" id="clrv" style="margin-top:8px">Remove videos</button>':''}
-  <h3>Family photos for Peekaboo</h3>
-  <input type="file" id="pics" accept="image/*" multiple aria-label="Add family photos">
+  const t=L();
+  card.innerHTML=`<h2>${t.settings}</h2>
+  <p>${t.today(mmss(used),S.limit)}</p><div class="meter"><b id="pmeter" style="width:${Math.min(100,used/(S.limit*60)*100)}%"></b></div>
+  <div class="fld"><label for="plang">${t.lang}</label>${sel('plang',0,[])}</div>
+  <h3>${t.limits}</h3>
+  <div class="fld"><label for="lim">${t.daily}</label>${sel('lim',S.limit,[[1,t.min(1)+' ('+t.demo+')'],[15,t.min(15)],[30,t.min(30)],[45,t.min(45)],[60,t.min(60)]])}</div>
+  <div class="fld"><label for="brk">${t.brk}</label>${sel('brk',S.brk,[[.5,t.every30],[5,t.every(5)],[10,t.every(10)],[15,t.every(15)]])}</div>
+  <div class="fld"><label for="voice">${t.voice}</label>${sel('voice',S.voice?1:0,[[1,t.on],[0,t.off]])}</div>
+  <h3>${t.vidsH}</h3>
+  <input type="file" id="vids" accept="video/*" multiple aria-label="${t.vidsH}">
+  <p class="small">${vids.length?t.vidsSaved(vids.length)+vids.map(v=>esc(v.name)).join(', '):t.vidsNone} ${t.vidsNote}</p>
+  ${vids.length?`<button class="pb" id="clrv" style="margin-top:8px">${t.rmV}</button>`:''}
+  <h3>${t.photosH}</h3>
+  <input type="file" id="pics" accept="image/*" multiple aria-label="${t.photosH}">
   <div class="ph">${photos.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>
-  ${photos.length?'<button class="pb" id="clrp" style="margin-top:8px">Remove photos</button>':''}
-  <h3>Offline</h3>
-  <p class="small" id="offl">${offlineReady()?'Ready offline. Little World is saved on this device and works without internet.':'Not saved for offline yet. Open it once from usmanjohn.github.io/little-world with internet, then add it to the Home Screen.'}</p>
-  <h3>Try the phone-button tricks</h3>
-  <p class="small">In the Flutter app these come from the real buttons. On a computer you can also press Esc, the up arrow or the down arrow.</p>
-  <div class="btns"><button class="pb" data-t="back">Back button</button><button class="pb" data-t="rot">Rotate phone</button><button class="pb" data-t="up">Volume up</button><button class="pb" data-t="down">Volume down</button></div>
-  <h3>Demo</h3>
-  <div class="btns"><button class="pb" data-t="bed">Bedtime now</button><button class="pb" data-t="brk">Video break now</button><button class="pb" data-t="reset">Reset today's time</button><button class="pb" data-t="end">End child mode</button></div>
-  <div class="btns" style="margin-top:20px"><button class="pb main" id="pclose">Back to play</button></div>`;
+  ${photos.length?`<button class="pb" id="clrp" style="margin-top:8px">${t.rmP}</button>`:''}
+  <h3>${t.offH}</h3>
+  <p class="small" id="offl">${offlineReady()?t.offYes:t.offNo}</p>
+  <h3>${t.tricksH}</h3>
+  <p class="small">${t.tricksP}</p>
+  <div class="btns">${['back','rot','up','down'].map((k,i)=>`<button class="pb" data-t="${k}">${t.tb[i]}</button>`).join('')}</div>
+  <h3>${t.demoH}</h3>
+  <div class="btns">${['bed','brk','reset','end'].map((k,i)=>`<button class="pb" data-t="${k}">${t.db[i]}</button>`).join('')}</div>
+  <div class="btns" style="margin-top:20px"><button class="pb main" id="pclose">${t.back}</button></div>`;
+  $('#plang').innerHTML=LANGS.map(([l,n])=>`<option value="${l}"${l===S.lang?' selected':''}>${n}</option>`).join('');
+  $('#plang').onchange=e=>{S.lang=e.target.value;saveS();applyLang();panel()};
   $('#lim').onchange=e=>{S.limit=+e.target.value;saveS();panel()};
   $('#brk').onchange=e=>{S.brk=+e.target.value;saveS()};
   $('#voice').onchange=e=>{S.voice=e.target.value==='1';saveS()};
@@ -838,7 +883,7 @@ setInterval(()=>{
   used++;
   if(used>=S.limit*60){bedtime();return}
   if(room==='cinema'&&!breakOpen){const v=$('#vid');if(curVid<0||(v&&!v.paused)){watch++;if(watch>=S.brk*60)doBreak()}}
-  if(!room&&Date.now()-lastTouch>25000){lastTouch=Date.now();peek('Hello! Come play!')}
+  if(!room&&Date.now()-lastTouch>25000){lastTouch=Date.now();peek('comeplay')}
 },1000);
 }
 </script>
