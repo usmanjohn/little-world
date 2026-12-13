@@ -1,6 +1,6 @@
 // Bump VERSION whenever any file changes, so phones pick up the new copy.
 // Everything the app needs is listed here, so after one visit with internet it works fully offline.
-const VERSION = 'littleworld-v2';
+const VERSION = 'littleworld-v3';
 const FILES = ['./', './index.html', './voices.js', './baloo2.woff2', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
